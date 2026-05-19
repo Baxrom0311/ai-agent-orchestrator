@@ -2,164 +2,215 @@
 
 ## Goal
 
-Kitob o'qish va audiokitob eshitish uchun mobil ilova backend tizimini ishlab chiqish. Foydalanuvchilar kitoblarni o'qishi, audiolarni tinglashi, progress saqlashi va kutubxonasini boshqarishi mumkin. Backend FastAPI da quriladi, bepul storage xizmatlaridan foydalaniladi.
+Kitob o'qish va audiokitob eshitish uchun to'liq platforma: backend API + web admin panel + Android mobil ilova. Foydalanuvchilar kitoblarni o'qishi, audiolarni tinglashi, progress saqlashi va kutubxonasini boshqarishi mumkin.
 
-## Core Features
+## Existing: Backend API (DONE ✅)
 
-### 1. Foydalanuvchi tizimi (Auth)
-- Ro'yxatdan o'tish (email + parol)
-- Login / Logout
-- JWT token bilan autentifikatsiya
-- Profil ko'rish va tahrirlash
+Backend allaqachon tayyor va `backend/` papkasida joylashgan. 198 test o'tadi. Uni O'ZGARTIRMA — faqat yangi qismlarni qo'sh.
 
-### 2. Kitoblar boshqaruvi
-- Kitoblar ro'yxati (CRUD)
-- Kitob qo'shish (sarlavha, muallif, tavsif, janr, muqova rasmi, fayl)
-- Kitob qidirish va filtrlash (janr, muallif, sarlavha bo'yicha)
-- Kitob sahifalarini ko'rish (pagination)
-- O'qish progressini saqlash (qaysi sahifada to'xtagan)
+## Phase 2: Web Admin Panel (frontend/)
 
-### 3. Audiokitoblar
-- Audio fayl yuklash va stream qilish
-- Audio progressini saqlash (qaysi sekundda to'xtagan)
-- Audio metadata (davomiyligi, format, bitrate)
+Admin panel — kitoblar, foydalanuvchilar va kontentni boshqarish uchun web interfeys.
 
-### 4. Kutubxona
-- Foydalanuvchi shaxsiy kutubxonasi
-- Kitoblarni sevimlilar ro'yxatiga qo'shish
-- O'qilgan / o'qilmoqda / o'qilmagan statuslar
-- Oxirgi faoliyat tarixi
+### Tech Stack
+- **Framework**: React 18 + TypeScript
+- **Build**: Vite
+- **UI**: Tailwind CSS + shadcn/ui
+- **State**: React Query (TanStack Query) for API calls
+- **Router**: React Router v6
+- **Auth**: JWT token localStorage da saqlanadi
 
-### 5. Kategoriyalar va teglar
-- Kitob janrlari (badiiy, ilmiy, tarixiy, texnik va h.k.)
-- Teglar tizimi
-- Kategoriya bo'yicha filtrlash
+### Pages & Features
 
-## Tech Stack
+1. **Login sahifasi** (`/login`)
+   - Email + parol
+   - JWT token olish va saqlash
 
-- **Backend**: Python 3.11+, FastAPI
-- **Database**: SQLite (development), PostgreSQL (production-ready schema)
-- **ORM**: SQLAlchemy 2.0 + Alembic (migrations)
-- **Auth**: JWT (python-jose + passlib)
-- **Storage**: Supabase Storage (bepul tier — 1GB) yoki lokal fayl tizimi (fallback)
-- **Audio streaming**: FastAPI StreamingResponse
-- **API docs**: Swagger/OpenAPI (FastAPI avtomatik)
-- **Testing**: pytest + httpx (async test client)
-- **Validation**: Pydantic v2
+2. **Dashboard** (`/`)
+   - Umumiy statistika: kitoblar soni, foydalanuvchilar, audio fayllar
+   - Oxirgi qo'shilgan kitoblar
 
-## Project Structure
+3. **Kitoblar boshqaruvi** (`/books`)
+   - Kitoblar jadvali (pagination, search, filter)
+   - Kitob qo'shish modal/sahifa
+   - Kitobni tahrirlash
+   - Kitobni o'chirish
+   - Muqova rasm yuklash
+   - Kitob fayl (PDF/EPUB) yuklash
+   - Audio fayl yuklash
 
+4. **Kategoriyalar** (`/categories`)
+   - Kategoriyalar ro'yxati
+   - CRUD
+
+5. **Foydalanuvchilar** (`/users`) — read-only
+   - Foydalanuvchilar ro'yxati
+   - Statistika
+
+### Project Structure
 ```
-backend/
-  app/
-    main.py              # FastAPI app entry point
-    config.py            # Settings (env-based)
-    database.py          # DB connection & session
-    models/              # SQLAlchemy models
-      user.py
-      book.py
-      audio.py
-      category.py
-      library.py
-    schemas/             # Pydantic schemas
-      user.py
-      book.py
-      audio.py
-      library.py
-    routers/             # API endpoints
-      auth.py
-      books.py
-      audio.py
-      library.py
-      categories.py
-    services/            # Business logic
-      auth_service.py
-      book_service.py
-      audio_service.py
-      storage_service.py
-    storage/             # Storage backends
-      base.py            # Abstract interface
-      local.py           # Local filesystem
-      supabase.py        # Supabase Storage
-    middleware/
-      auth.py            # JWT middleware
+frontend/
+  src/
+    main.tsx
+    App.tsx
+    api/                 # API client (axios/fetch wrapper)
+      client.ts
+      auth.ts
+      books.ts
+      categories.ts
+    components/          # Reusable UI components
+      Layout.tsx
+      Sidebar.tsx
+      DataTable.tsx
+      FileUpload.tsx
+      Modal.tsx
+    pages/
+      Login.tsx
+      Dashboard.tsx
+      Books.tsx
+      BookForm.tsx
+      Categories.tsx
+      Users.tsx
+    hooks/               # Custom hooks
+      useAuth.ts
+      useBooks.ts
+    types/               # TypeScript types
+      index.ts
     utils/
-      security.py        # Password hashing, JWT
-  alembic/               # DB migrations
-  tests/
-    conftest.py
-    test_auth.py
-    test_books.py
-    test_audio.py
-    test_library.py
-  requirements.txt
-  .env.example
+      token.ts
+  index.html
+  package.json
+  vite.config.ts
+  tailwind.config.js
+  tsconfig.json
 ```
 
-## API Endpoints
+### Acceptance Criteria (Frontend)
+- [ ] `npm run build` xatosiz tugashi kerak
+- [ ] Login qilib, dashboard ko'rish mumkin
+- [ ] Kitob qo'shish, tahrirlash, o'chirish ishlaydi
+- [ ] Fayl yuklash (muqova, kitob, audio) ishlaydi
+- [ ] Kategoriyalar CRUD ishlaydi
+- [ ] Responsive dizayn (mobile-friendly)
+- [ ] Backend API bilan to'liq integratsiya
 
-### Auth
-- `POST /api/auth/register` — Ro'yxatdan o'tish
-- `POST /api/auth/login` — Kirish (JWT qaytaradi)
-- `GET /api/auth/me` — Joriy foydalanuvchi
-- `PUT /api/auth/profile` — Profilni yangilash
+---
 
-### Books
-- `GET /api/books` — Kitoblar ro'yxati (pagination, filter, search)
-- `GET /api/books/{id}` — Bitta kitob
-- `POST /api/books` — Kitob qo'shish (admin)
-- `PUT /api/books/{id}` — Kitobni tahrirlash
-- `DELETE /api/books/{id}` — Kitobni o'chirish
-- `POST /api/books/{id}/cover` — Muqova rasm yuklash
-- `POST /api/books/{id}/file` — Kitob faylini yuklash (PDF/EPUB)
-- `GET /api/books/{id}/read` — Kitobni o'qish (stream)
+## Phase 3: Android App (android/)
 
-### Audio
-- `POST /api/books/{id}/audio` — Audio fayl yuklash
-- `GET /api/books/{id}/audio/stream` — Audio stream
-- `PUT /api/books/{id}/audio/progress` — Audio progressini saqlash
-- `GET /api/books/{id}/audio/progress` — Audio progressini olish
+Foydalanuvchilar uchun mobil ilova — kitob o'qish va audio eshitish.
 
-### Library
-- `GET /api/library` — Mening kutubxonam
-- `POST /api/library/{book_id}` — Kutubxonaga qo'shish
-- `DELETE /api/library/{book_id}` — Kutubxonadan o'chirish
-- `PUT /api/library/{book_id}/status` — Statusni yangilash
-- `PUT /api/library/{book_id}/progress` — O'qish progressini saqlash
-- `GET /api/library/favorites` — Sevimlilar
+### Tech Stack
+- **Language**: Kotlin
+- **Architecture**: MVVM + Clean Architecture
+- **UI**: Jetpack Compose
+- **Networking**: Retrofit + OkHttp
+- **DI**: Hilt (Dagger)
+- **Local DB**: Room (offline cache)
+- **Audio**: ExoPlayer (Media3)
+- **PDF**: AndroidPdfViewer yoki Compose PDF renderer
+- **Image**: Coil
+- **Navigation**: Compose Navigation
 
-### Categories
-- `GET /api/categories` — Kategoriyalar ro'yxati
-- `POST /api/categories` — Kategoriya qo'shish
-- `GET /api/categories/{id}/books` — Kategoriya bo'yicha kitoblar
+### Screens & Features
 
-## Constraints
+1. **Auth**
+   - Login screen
+   - Register screen
+   - Token boshqaruvi (auto-refresh)
 
-- Barcha API endpointlar async bo'lishi kerak
-- JWT token muddati 24 soat
-- Fayl yuklash limiti: 50MB (kitob), 200MB (audio)
-- Pagination: default 20, max 100
-- Storage: avval lokal, keyin Supabase ga o'tish oson bo'lishi kerak (abstraction layer)
-- Parollar bcrypt bilan hash qilinishi kerak
-- CORS middleware sozlangan bo'lishi kerak
-- Health check endpoint bo'lishi kerak: `GET /api/health`
+2. **Home / Discover**
+   - Kitoblar ro'yxati (grid/list)
+   - Kategoriya bo'yicha filtrlash
+   - Qidiruv
 
-## Acceptance Criteria
+3. **Book Detail**
+   - Kitob ma'lumotlari (muallif, tavsif, muqova)
+   - "O'qish" tugmasi → PDF reader
+   - "Eshitish" tugmasi → Audio player
+   - Kutubxonaga qo'shish
 
-- [ ] `pytest` barcha testlar o'tishi kerak
-- [ ] `uvicorn app.main:app` bilan server ishga tushishi kerak
-- [ ] `/docs` sahifasida Swagger UI ko'rinishi kerak
-- [ ] Foydalanuvchi ro'yxatdan o'tib, login qilib, kitob qo'sha olishi kerak
-- [ ] Kitob faylini yuklab, stream qilib o'qiy olishi kerak
-- [ ] Audio faylini yuklab, stream qilib eshita olishi kerak
-- [ ] Kutubxonaga kitob qo'shib, status va progressini boshqara olishi kerak
-- [ ] Storage abstraction layer orqali lokal va Supabase storage ishlay olishi kerak
+4. **PDF Reader**
+   - Sahifalar ko'rish
+   - Progress saqlash (qaysi sahifada)
+   - Bookmark
+
+5. **Audio Player**
+   - Play/Pause/Seek
+   - Background playback (Service)
+   - Progress saqlash (qaysi sekund)
+   - Notification media controls
+
+6. **My Library**
+   - Kutubxonadagi kitoblar
+   - Status filter (o'qilmoqda, o'qilgan, yangi)
+   - Sevimlilar
+
+7. **Profile**
+   - Profil ma'lumotlari
+   - Logout
+
+### Project Structure
+```
+android/
+  app/
+    src/main/
+      java/com/kitobxon/app/
+        di/                    # Hilt modules
+        data/
+          api/                 # Retrofit API interfaces
+          local/               # Room database
+          repository/          # Repository implementations
+        domain/
+          model/               # Domain models
+          repository/          # Repository interfaces
+          usecase/             # Use cases
+        ui/
+          auth/                # Login/Register screens
+          home/                # Home screen
+          book/                # Book detail
+          reader/              # PDF reader
+          player/              # Audio player
+          library/             # My library
+          profile/             # Profile
+          components/          # Shared composables
+          theme/               # Material theme
+          navigation/          # Nav graph
+        util/                  # Extensions, helpers
+      res/
+        values/
+    build.gradle.kts
+  build.gradle.kts
+  settings.gradle.kts
+  gradle.properties
+```
+
+### Acceptance Criteria (Android)
+- [ ] `./gradlew assembleDebug` xatosiz tugashi kerak
+- [ ] Login/Register ishlaydi
+- [ ] Kitoblar ro'yxati ko'rinadi
+- [ ] Kitob detail sahifasi ishlaydi
+- [ ] PDF reader ishlaydi (progress saqlanadi)
+- [ ] Audio player ishlaydi (background, progress saqlanadi)
+- [ ] Kutubxona boshqaruvi ishlaydi
+- [ ] Offline cache (Room) ishlaydi
+- [ ] Material 3 dizayn
+
+---
+
+## Constraints (Global)
+
+- Backend allaqachon tayyor — UNI O'ZGARTIRMA
+- Frontend `http://localhost:8000` ga ulanadi (CORS allaqachon sozlangan)
+- Android app `http://10.0.2.2:8000` (emulator) yoki real server URL ga ulanadi
+- Barcha API chaqiruvlar JWT token bilan
+- Responsive va accessibility-friendly
+- Har bir qism mustaqil build bo'lishi kerak
 
 ## Non-Goals
 
-- Frontend / mobil ilova (faqat backend API)
-- Real-time xususiyatlar (WebSocket, chat)
+- iOS ilova
 - To'lov tizimi
-- Admin panel UI
-- Email xabarnomalari
-- Social login (Google, Facebook)
+- Real-time chat/WebSocket
+- Push notifications (keyingi versiya)
+- Social login

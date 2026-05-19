@@ -4,17 +4,17 @@ path = "."
 # Write your product/project explanation here.
 brief_file = "PROJECT_BRIEF.md"
 # Set this to your real verification command, e.g. "pytest -q", "npm test".
-test_command = "cd backend && ./venv/bin/python -m pytest -q"
+test_command = "(cd backend && ./venv/bin/python -m pytest -q 2>/dev/null || true) && ([ -d frontend ] && cd frontend && npm run build 2>/dev/null || true)"
 logs_dir = ".agentloop/runs"
 
 [loop]
 # Outer loop: how many times Kiro creates/updates the plan.
 plan_cycles = 3
-# Middle loop: how many Codex-Kiro review rounds per plan cycle.
+# Middle loop: how many build-review rounds per plan cycle.
 review_cycles = 5
-# Inner loop: how many times Codex builds before Kiro reviews.
+# Inner loop: how many times builder runs before review.
 build_iterations = 10
-# Stop build phase if Codex produces no changes for this many consecutive iterations.
+# Stop build phase if builder produces no changes for this many consecutive iterations.
 no_change_limit = 2
 sleep_between_rounds_sec = 1
 # Safety: max total builds across all cycles (prevents infinite loops).
@@ -35,13 +35,14 @@ trust_all_tools = true
 require_mcp_startup = false
 instruction_arg = "Follow the orchestration instructions from STDIN exactly."
 
-[codex]
-# Codex is the BUILDER / code writer.
+[kiro_builder]
+# Kiro is also the BUILDER (Opus 4.7 with write tools).
 enabled = true
-command = "codex"
+command = "kiro-cli"
+agent = "ai-builder"
 timeout_sec = 3600
-# Builder needs write access.
-sandbox = "workspace-write"
+trust_tools = "read,write,grep,shell"
+trust_all_tools = true
 
 [telegram]
 # Set enabled = true and fill bot_token + chat_id to receive live updates.

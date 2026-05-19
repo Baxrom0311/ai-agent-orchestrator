@@ -1,0 +1,15 @@
+#!/bin/sh
+# Gradle wrapper stub — downloads gradle-wrapper.jar if missing
+APP_BASE_NAME=$(basename "$0")
+APP_HOME=$(cd "$(dirname "$0")" && pwd -P)
+CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+
+if [ ! -f "$CLASSPATH" ]; then
+  echo "Downloading Gradle wrapper..."
+  mkdir -p "$APP_HOME/gradle/wrapper"
+  curl -sL "https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradle/wrapper/gradle-wrapper.jar" -o "$CLASSPATH" 2>/dev/null || \
+  wget -q "https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradle/wrapper/gradle-wrapper.jar" -O "$CLASSPATH" 2>/dev/null || \
+  echo "WARNING: Could not download gradle-wrapper.jar"
+fi
+
+exec java -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"

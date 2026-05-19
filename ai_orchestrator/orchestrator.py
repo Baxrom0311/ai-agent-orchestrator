@@ -105,11 +105,13 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "require_mcp_startup": False,
         "instruction_arg": "Follow the orchestration instructions from STDIN exactly.",
     },
-    "codex": {
+    "kiro_builder": {
         "enabled": True,
-        "command": "codex",
+        "command": "kiro-cli",
+        "agent": "ai-builder",
         "timeout_sec": 3600,
-        "sandbox": "workspace-write",
+        "trust_tools": "read,write,grep,shell",
+        "trust_all_tools": True,
     },
     "telegram": {
         "enabled": False,
@@ -263,12 +265,12 @@ def write_result(path: Path, result: CommandResult) -> None:
 
 def preflight(config: Dict[str, Any], project_root: Path, run_dir: Path) -> None:
     checks: List[Dict[str, Any]] = []
-    for section in ("kiro", "codex"):
+    for section in ("kiro", "kiro_builder"):
         cfg = config.get(section, {})
         if not cfg.get("enabled", False):
             checks.append({"component": section, "enabled": False, "ok": True})
             continue
-        cmd = str(cfg.get("command", section))
+        cmd = str(cfg.get("command", "kiro-cli"))
         checks.append({
             "component": section, "enabled": True,
             "command": cmd, "ok": command_exists(cmd),
@@ -285,7 +287,7 @@ def preflight(config: Dict[str, Any], project_root: Path, run_dir: Path) -> None
     write_text(run_dir / "preflight.json", json.dumps(checks, indent=2))
     hard_fail = [
         c for c in checks
-        if c.get("component") in {"kiro", "codex"} and not c.get("ok")
+        if c.get("component") in {"kiro", "kiro_builder"} and not c.get("ok")
     ]
     if hard_fail:
         names = ", ".join(c["component"] for c in hard_fail)
@@ -371,16 +373,20 @@ def kiro_planner(
     )
 
 
-def codex_builder(config: Dict[str, Any], project_root: Path, prompt: str) -> CommandResult:
-    """Codex used as the builder/code writer."""
-    cfg = config["codex"]
-    cmd = [
-        str(cfg.get("command", "codex")),
-        "exec", "--sandbox", str(cfg.get("sandbox", "workspace-write")), "-",
-    ]
+def kiro_builder(config: Dict[str, Any], project_root: Path, prompt: str) -> CommandResult:
+    """Kiro used as the builder/code writer (Opus 4.7 with write tools)."""
+    cfg = config["kiro_builder"]
+    cmd = [str(cfg.get("command", "kiro-cli")), "chat", "--no-interactive"]
+    if cfg.get("agent"):
+        cmd.extend(["--agent", str(cfg["agent"])])
+    if cfg.get("trust_all_tools"):
+        cmd.append("--trust-all-tools")
+    elif cfg.get("trust_tools"):
+        cmd.append("--trust-tools=" + str(cfg["trust_tools"]))
+    cmd.append(prompt)
     return run_command(
-        "codex-builder", cmd, cwd=project_root,
-        timeout_sec=int(cfg.get("timeout_sec", 3600)), input_text=prompt,
+        "kiro-builder", cmd, cwd=project_root,
+        timeout_sec=int(cfg.get("timeout_sec", 3600)),
     )
 
 
@@ -524,12 +530,12 @@ def main(argv: Optional[List[str]] = None) -> int:  # noqa: C901
     max_discovery_rounds = int(config["loop"].get("max_discovery_rounds", 2))
 
     kiro_enabled = config["kiro"].get("enabled", True)
-    codex_enabled = config["codex"].get("enabled", True)
+    kiro_builder_enabled = config["kiro_builder"].get("enabled", True)
 
     print(f"[agentloop] project: {project_root}")
     print(f"[agentloop] logs:    {run_dir}")
     print(f"[agentloop] cycles:  plan={plan_cycles}  review={review_cycles}  build={build_iterations}")
-    print(f"[agentloop] roles:   Kiro=planner+reviewer  Codex=builder")
+    print(f"[agentloop] roles:   Kiro=planner+reviewer+builder (Opus 4.7)")
 
     tg.notify_start(project_root.name, plan_cycles, review_cycles, build_iterations)
 
@@ -637,17 +643,17 @@ def main(argv: Optional[List[str]] = None) -> int:  # noqa: C901
 
                 write_text(review_dir / f"build_{bi:02d}_prompt.md", build_prompt)
 
-                if args.dry_run or not codex_enabled:
-                    builder_output = "DRY RUN or Codex disabled: builder not executed."
+                if args.dry_run or not kiro_builder_enabled:
+                    builder_output = "DRY RUN or builder disabled: not executed."
                 else:
                     hash_before = worktree_hash(project_root)
-                    result = codex_builder(config, project_root, build_prompt)
+                    result = kiro_builder(config, project_root, build_prompt)
                     write_result(review_dir / f"build_{bi:02d}_output.md", result)
                     builder_output = result.combined(limit=40000)
 
                     if not result.ok:
                         builder_output += (
-                            "\n\n[orchestrator] Codex returned non-zero exit code."
+                            "\n\n[orchestrator] Builder returned non-zero exit code."
                         )
 
                     # No-change detection
