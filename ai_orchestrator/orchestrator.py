@@ -671,6 +671,7 @@ def main(argv: Optional[List[str]] = None) -> int:  # noqa: C901
                         no_change_streak = 0
                         if builder_reports_changes:
                             print(f"    [agentloop] Builder changed: {report['files_changed'][:3]}")
+                            tg.notify_build_progress(pc, rc, total_builds, report["files_changed"])
 
                     if no_change_streak >= no_change_limit:
                         print("    [agentloop] No-change limit hit — ending build phase")
@@ -693,8 +694,10 @@ def main(argv: Optional[List[str]] = None) -> int:  # noqa: C901
                             res = run_shell("git-push", f"git push -u origin {branch}", cwd=project_root, timeout_sec=120)
                             if res.ok:
                                 print(f"    [agentloop] ✅ Pushed to origin/{branch}")
+                                tg.notify_push(branch, commit_msg, True)
                             else:
                                 print(f"    [agentloop] ⚠️ Push failed: {res.stderr[:100]}")
+                                tg.notify_push(branch, commit_msg, False)
 
                 if bi < build_iterations:
                     time.sleep(sleep_sec)
@@ -843,11 +846,7 @@ def main(argv: Optional[List[str]] = None) -> int:  # noqa: C901
                 if discovery_json and discovery_json.get("new_tasks"):
                     new_tasks = discovery_json["new_tasks"]
                     print(f"  [agentloop] Discovery found {len(new_tasks)} new tasks")
-                    tg.send(
-                        f"🔎 *Auto-discovery* ({discovery_rounds}/{max_discovery_rounds})\n\n"
-                        f"Found {len(new_tasks)} improvement opportunities:\n"
-                        + "\n".join(f"• {t}" for t in new_tasks[:5])
-                    )
+                    tg.notify_discovery(new_tasks, discovery_rounds, max_discovery_rounds)
                     if discovery_json.get("should_continue", False):
                         done = False
                         kiro_plan = str(discovery_json.get("updated_plan", ""))
