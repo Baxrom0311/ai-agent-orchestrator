@@ -1,19 +1,21 @@
 package com.kitobxon.app.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LibraryBooks
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.compose.*
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.kitobxon.app.ui.auth.AuthViewModel
 import com.kitobxon.app.ui.auth.LoginScreen
 import com.kitobxon.app.ui.auth.RegisterScreen
 import com.kitobxon.app.ui.book.BookDetailScreen
@@ -22,83 +24,100 @@ import com.kitobxon.app.ui.library.LibraryScreen
 import com.kitobxon.app.ui.player.PlayerScreen
 import com.kitobxon.app.ui.profile.ProfileScreen
 import com.kitobxon.app.ui.reader.ReaderScreen
-import com.kitobxon.app.util.TokenManager
-import javax.inject.Inject
+import com.kitobxon.app.ui.root.AuthState
+import com.kitobxon.app.ui.root.RootViewModel
 
 @Composable
-fun NavGraph(tokenManager: TokenManager = hiltViewModel<NavViewModel>().tokenManager) {
-    val navController = rememberNavController()
-    val startDest = if (tokenManager.isLoggedIn) Screen.Home.route else Screen.Login.route
+fun AppNavGraph(navController: NavHostController) {
+    val rootViewModel: RootViewModel = hiltViewModel()
+    val authState by rootViewModel.authState.collectAsState()
 
-    val bottomItems = listOf(
-        Triple(Screen.Home.route, "Bosh sahifa", Icons.Default.Home),
-        Triple(Screen.Library.route, "Kutubxona", Icons.Default.LibraryBooks),
-        Triple(Screen.Profile.route, "Profil", Icons.Default.Person),
-    )
-
-    val navBackStack by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStack?.destination?.route
-    val showBottom = currentRoute in bottomItems.map { it.first }
-
-    Scaffold(
-        bottomBar = {
-            if (showBottom) {
-                NavigationBar {
-                    bottomItems.forEach { (route, label, icon) ->
-                        NavigationBarItem(
-                            selected = currentRoute == route,
-                            onClick = {
-                                navController.navigate(route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(icon, contentDescription = label) },
-                            label = { Text(label) }
-                        )
-                    }
-                }
+    // Avoid a Login → Home flicker on cold start by waiting until DataStore
+    // has emitted the persisted token state.
+    if (authState is AuthState.Unknown) {
+        Scaffold { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
             }
         }
-    ) { padding ->
-        NavHost(navController, startDestination = startDest, modifier = Modifier.padding(padding)) {
-            composable(Screen.Login.route) {
-                LoginScreen(
-                    onSuccess = { navController.navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } } },
-                    onRegister = { navController.navigate(Screen.Register.route) }
-                )
-            }
-            composable(Screen.Register.route) {
-                RegisterScreen(
-                    onSuccess = { navController.navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } } },
-                    onBack = { navController.popBackStack() }
-                )
-            }
-            composable(Screen.Home.route) {
-                HomeScreen(onBookClick = { navController.navigate(Screen.BookDetail.create(it)) })
-            }
-            composable(Screen.BookDetail.route, arguments = listOf(navArgument("id") { type = NavType.IntType })) {
-                val id = it.arguments!!.getInt("id")
-                BookDetailScreen(
-                    bookId = id,
-                    onRead = { navController.navigate(Screen.Reader.create(id)) },
-                    onListen = { navController.navigate(Screen.Player.create(id)) },
-                    onBack = { navController.popBackStack() }
-                )
-            }
-            composable(Screen.Reader.route, arguments = listOf(navArgument("id") { type = NavType.IntType })) {
-                ReaderScreen(bookId = it.arguments!!.getInt("id"), onBack = { navController.popBackStack() })
-            }
-            composable(Screen.Player.route, arguments = listOf(navArgument("id") { type = NavType.IntType })) {
-                PlayerScreen(bookId = it.arguments!!.getInt("id"), onBack = { navController.popBackStack() })
-            }
-            composable(Screen.Library.route) {
-                LibraryScreen(onBookClick = { navController.navigate(Screen.BookDetail.create(it)) })
-            }
-            composable(Screen.Profile.route) {
-                ProfileScreen(onLogout = { navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } } })
-            }
+        return
+    }
+
+    val startDestination = if (authState is AuthState.Authenticated) {
+        Route.Home.path
+    } else {
+        Route.Login.path
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+    ) {
+        composable(Route.Login.path) {
+            LoginScreen(
+                onLoginSuccess = {
+                    navController.navigate(Route.Home.path) {
+                        popUpTo(Route.Login.path) { inclusive = true }
+                    }
+                },
+                onNavigateToRegister = { navController.navigate(Route.Register.path) },
+            )
+        }
+        composable(Route.Register.path) {
+            RegisterScreen(
+                onRegistered = { navController.popBackStack() },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Route.Home.path) {
+            HomeScreen(
+                onBookClick = { id -> navController.navigate(Route.BookDetail.build(id)) },
+                onLibraryClick = { navController.navigate(Route.Library.path) },
+                onProfileClick = { navController.navigate(Route.Profile.path) },
+            )
+        }
+        composable(Route.Library.path) {
+            LibraryScreen(
+                onBookClick = { id -> navController.navigate(Route.BookDetail.build(id)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Route.Profile.path) {
+            ProfileScreen(
+                onLoggedOut = {
+                    navController.navigate(Route.Login.path) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(
+            Route.BookDetail.path,
+            arguments = listOf(navArgument(Route.BookDetail.ARG_BOOK_ID) { type = NavType.LongType }),
+        ) {
+            BookDetailScreen(
+                onRead = { id -> navController.navigate(Route.Reader.build(id)) },
+                onListen = { id -> navController.navigate(Route.Player.build(id)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(
+            Route.Reader.path,
+            arguments = listOf(navArgument(Route.Reader.ARG_BOOK_ID) { type = NavType.LongType }),
+        ) {
+            ReaderScreen(onBack = { navController.popBackStack() })
+        }
+        composable(
+            Route.Player.path,
+            arguments = listOf(navArgument(Route.Player.ARG_BOOK_ID) { type = NavType.LongType }),
+        ) {
+            PlayerScreen(onBack = { navController.popBackStack() })
         }
     }
 }

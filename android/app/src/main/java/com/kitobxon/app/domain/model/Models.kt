@@ -1,7 +1,20 @@
 package com.kitobxon.app.domain.model
 
+data class User(
+    val id: Long,
+    val email: String,
+    val fullName: String,
+    val isAdmin: Boolean,
+)
+
+data class Category(
+    val id: Long,
+    val name: String,
+    val description: String?,
+)
+
 data class Book(
-    val id: Int,
+    val id: Long,
     val title: String,
     val author: String,
     val description: String?,
@@ -9,36 +22,39 @@ data class Book(
     val filePath: String?,
     val fileType: String?,
     val totalPages: Int?,
-    val categoryId: Int?,
-    val categoryName: String?,
+    val category: Category?,
     val tags: List<String>,
-    val createdAt: String
+    val hasAudio: Boolean,
 )
 
-data class Category(
-    val id: Int,
-    val name: String,
-    val description: String?
-)
+enum class ReadingStatus(val wire: String) {
+    WantToRead("want_to_read"),
+    Unread("unread"),
+    Reading("reading"),
+    Completed("completed");
 
-data class User(
-    val id: Int,
-    val email: String,
-    val fullName: String,
-    val isAdmin: Boolean
-)
+    companion object {
+        fun fromWire(value: String?): ReadingStatus =
+            entries.firstOrNull { it.wire == value } ?: Unread
+    }
+}
 
-data class Token(
-    val accessToken: String,
-    val refreshToken: String
-)
-
-data class LibraryItem(
-    val id: Int,
-    val bookId: Int,
-    val book: Book?,
-    val status: String,
+data class LibraryEntry(
+    val id: Long,
+    val bookId: Long,
+    val status: ReadingStatus,
     val isFavorite: Boolean,
-    val currentPage: Int?,
-    val audioPosition: Int?
+    val currentPage: Int,
+    val book: Book?,
+)
+
+data class AudioMetadata(
+    val id: Long,
+    val bookId: Long,
+    val durationSeconds: Double,
+    val format: String,
+    val bitrate: Int?,
+    val fileSize: Long,
+    /** Streaming URL (relative to API base) for the audio file. */
+    val streamUrl: String,
 )

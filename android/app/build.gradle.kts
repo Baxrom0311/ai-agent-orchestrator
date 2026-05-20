@@ -80,4 +80,20 @@ dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // Local JVM unit tests. Pin exact versions so CI is reproducible.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+}
+
+tasks.withType<Test>().configureEach {
+    // Match the JVM toolchain the rest of the build uses; without this the
+    // unit-test JVM can default to a different Java version that the test
+    // dependencies don't support (Kotlin tests only need 17).
+    javaLauncher.set(
+        javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(17))
+        }
+    )
 }

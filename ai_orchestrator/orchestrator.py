@@ -109,7 +109,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "enabled": True,
         "command": "kiro-cli",
         "agent": "ai-builder",
-        "timeout_sec": 3600,
+        "timeout_sec": 7200,
         "trust_tools": "read,write,grep,shell",
         "trust_all_tools": True,
     },
@@ -220,8 +220,9 @@ def run_command(
     except subprocess.TimeoutExpired as exc:
         return CommandResult(
             name, cmd, 124,
-            exc.stdout or "",
-            (exc.stderr or "") + f"\nTimed out after {timeout_sec}s.",
+            (exc.stdout.decode("utf-8", errors="ignore") if isinstance(exc.stdout, bytes) else exc.stdout) or "",
+            ((exc.stderr.decode("utf-8", errors="ignore") if isinstance(exc.stderr, bytes) else exc.stderr) or "")
+            + f"\nTimed out after {timeout_sec}s.",
             time.monotonic() - start,
             timed_out=True,
         )
@@ -679,6 +680,21 @@ def main(argv: Optional[List[str]] = None) -> int:  # noqa: C901
                     if report and report.get("state") == "complete":
                         print("    [agentloop] Builder reports complete")
                         break
+
+                    # Git push after each successful build with changes
+                    git_cfg = config.get("git", {})
+                    if git_cfg.get("auto_push", False) and no_change_streak == 0:
+                        branch = str(git_cfg.get("branch", "main"))
+                        summary = report.get("summary", f"Build #{total_builds}") if report else f"Build #{total_builds}"
+                        commit_msg = f"[agentloop] Build #{total_builds}: {summary[:60]}"
+                        run_shell("git-add", "git add -A", cwd=project_root, timeout_sec=60)
+                        res = run_shell("git-commit", f'git commit -m "{commit_msg}"', cwd=project_root, timeout_sec=60)
+                        if res.ok:
+                            res = run_shell("git-push", f"git push -u origin {branch}", cwd=project_root, timeout_sec=120)
+                            if res.ok:
+                                print(f"    [agentloop] ✅ Pushed to origin/{branch}")
+                            else:
+                                print(f"    [agentloop] ⚠️ Push failed: {res.stderr[:100]}")
 
                 if bi < build_iterations:
                     time.sleep(sleep_sec)

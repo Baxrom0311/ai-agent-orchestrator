@@ -10,7 +10,7 @@ const links = [
 ]
 
 export default function Layout() {
-  const { logout } = useAuth()
+  const { logout, me } = useAuth()
   const [open, setOpen] = useState(false)
 
   return (
@@ -23,18 +23,26 @@ export default function Layout() {
         <nav className="flex-1 p-2 space-y-1">
           {links.map(l => (
             <NavLink key={l.to} to={l.to} end onClick={() => setOpen(false)} className={({ isActive }) =>
-              `block px-3 py-2 rounded ${isActive ? 'bg-gray-700' : 'hover:bg-gray-800'}`
+              `block px-3 py-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${isActive ? 'bg-gray-700' : 'hover:bg-gray-800'}`
             }>{l.label}</NavLink>
           ))}
         </nav>
-        <button onClick={logout} className="p-4 text-sm text-gray-400 hover:text-white border-t border-gray-700">
+        {me && (
+          <div className="px-4 py-2 text-xs text-gray-400 border-t border-gray-700 truncate" title={me.email}>
+            {me.full_name || me.email}
+          </div>
+        )}
+        <button
+          onClick={logout}
+          className="p-4 text-sm text-gray-400 hover:text-white border-t border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        >
           Chiqish
         </button>
       </aside>
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="md:hidden flex items-center p-3 border-b bg-white">
-          <button onClick={() => setOpen(true)} className="p-2" aria-label="Menyu">
+          <button onClick={() => setOpen(true)} className="p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" aria-label="Menyu">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>

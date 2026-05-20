@@ -1,7 +1,15 @@
 import client from './client'
 import type { Book, BookListResponse } from '../types'
 
-export async function fetchBooks(params: { skip?: number; limit?: number; search?: string }): Promise<BookListResponse> {
+export interface BookListParams {
+  skip?: number
+  limit?: number
+  search?: string
+  category_id?: number
+  tag?: string
+}
+
+export async function fetchBooks(params: BookListParams): Promise<BookListResponse> {
   const { data } = await client.get<BookListResponse>('/books', { params })
   return data
 }
@@ -11,12 +19,23 @@ export async function fetchBook(id: number): Promise<Book> {
   return data
 }
 
-export async function createBook(body: { title: string; author: string; description?: string; category_id?: number; tags?: string[] }): Promise<Book> {
+export interface BookCreateBody {
+  title: string
+  author: string
+  description?: string
+  category_id?: number
+  total_pages?: number
+  tags?: string[]
+}
+
+export type BookUpdateBody = Partial<BookCreateBody>
+
+export async function createBook(body: BookCreateBody): Promise<Book> {
   const { data } = await client.post<Book>('/books', body)
   return data
 }
 
-export async function updateBook(id: number, body: Record<string, unknown>): Promise<Book> {
+export async function updateBook(id: number, body: BookUpdateBody): Promise<Book> {
   const { data } = await client.put<Book>(`/books/${id}`, body)
   return data
 }

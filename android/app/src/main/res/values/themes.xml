@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Kitobxon" parent="android:Theme.Material.Light.NoActionBar" />
+    <!--
+        Compose-only base theme. We deliberately inherit from a platform NoActionBar
+        theme so we don't pull in AppCompat. Status/nav bars are handled by
+        enableEdgeToEdge() + the Material3 color scheme inside Compose.
+    -->
+    <style name="Theme.Kitobxon" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

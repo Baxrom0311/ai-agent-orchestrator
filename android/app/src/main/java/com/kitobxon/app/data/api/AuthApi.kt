@@ -1,19 +1,27 @@
 package com.kitobxon.app.data.api
 
-import retrofit2.http.*
-
-data class LoginRequest(val email: String, val password: String)
-data class RegisterRequest(val email: String, val password: String, val full_name: String)
-data class TokenResponse(val access_token: String, val refresh_token: String, val token_type: String)
-data class UserResponse(val id: Int, val email: String, val full_name: String, val is_admin: Boolean, val created_at: String, val updated_at: String)
+import com.kitobxon.app.data.api.dto.LoginRequest
+import com.kitobxon.app.data.api.dto.RefreshRequest
+import com.kitobxon.app.data.api.dto.RegisterRequest
+import com.kitobxon.app.data.api.dto.TokenDto
+import com.kitobxon.app.data.api.dto.UserDto
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
 
 interface AuthApi {
-    @POST("auth/login")
-    suspend fun login(@Body body: LoginRequest): TokenResponse
-
     @POST("auth/register")
-    suspend fun register(@Body body: RegisterRequest): TokenResponse
+    suspend fun register(@Body body: RegisterRequest): UserDto
+
+    @POST("auth/login")
+    suspend fun login(@Body body: LoginRequest): TokenDto
+
+    @POST("auth/refresh")
+    suspend fun refresh(@Body body: RefreshRequest): TokenDto
+
+    @POST("auth/logout")
+    suspend fun logout()
 
     @GET("auth/me")
-    suspend fun getMe(): UserResponse
+    suspend fun me(): UserDto
 }

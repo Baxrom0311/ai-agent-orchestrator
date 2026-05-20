@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Adaptive icon foreground: a centered white "K" glyph drawn on the standard
+    108dp x 108dp adaptive icon canvas. The launcher will composite this on
+    top of @color/ic_launcher_background. Safe zone keeps the glyph within
+    the 66dp inner circle as Android may mask, scale or animate it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!--
+        Path approximates a sans-serif uppercase "K". Coordinates are in the
+        108x108 viewport with the glyph fitting roughly inside the central
+        66dp safe area (offsets 21..87 on both axes).
+    -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36,28
+                          L46,28
+                          L46,52
+                          L70,28
+                          L82,28
+                          L60,50
+                          L84,80
+                          L72,80
+                          L52,56
+                          L46,62
+                          L46,80
+                          L36,80
+                          Z" />
+</vector>
